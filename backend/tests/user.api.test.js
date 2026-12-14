@@ -238,3 +238,59 @@ test('Unknown route returns 404 JSON', async () => {
   assert.equal(res.status, 404);
   assert.deepEqual(body, { success: false, message: 'Route not found' });
 });
+
+test('POST and PUT /api/users reject fields exceeding MySQL VARCHAR limits with 400', async () => {
+  const oversizedPayloads = [
+    { name: 'a'.repeat(101), email: 'ok@example.com', password: '123' },
+    { name: 'Valid Name', email: `${'a'.repeat(140)}@example.com`, password: '123' },
+    { name: 'Valid Name', email: 'ok2@example.com', password: 'p'.repeat(256) },
+  ];
+
+  for (const payload of oversizedPayloads) {
+    const postRes = await fetch(`${baseUrl}/api/users`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const postBody = await postRes.json();
+    assert.equal(postRes.status, 400);
+    assert.equal(postBody.success, false);
+
+    const putRes = await fetch(`${baseUrl}/api/users/1`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const putBody = await putRes.json();
+    assert.equal(putRes.status, 400);
+    assert.equal(putBody.success, false);
+  }
+});
+
+test('errorHandler maps MySQL ER_DATA_TOO_LONG to 400 Bad Request', async () => {
+  const tooLongModel = {
+    ...createMockUserModel(),
+    async create() {
+      const err = new Error('Data too long for column');
+      err.code = 'ER_DATA_TOO_LONG';
+      throw err;
+    },
+  };
+  const errApp = createApp({ userModel: tooLongModel });
+  const errServer = await new Promise((resolve) => {
+    const s = errApp.listen(0, () => resolve(s));
+  });
+  try {
+    const { port } = errServer.address();
+    const res = await fetch(`http://127.0.0.1:${port}/api/users`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'Ok', email: 'ok@example.com', password: '123' }),
+    });
+    const body = await res.json();
+    assert.equal(res.status, 400);
+    assert.equal(body.success, false);
+  } finally {
+    await new Promise((resolve) => errServer.close(resolve));
+  }
+});

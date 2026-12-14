@@ -2,6 +2,11 @@ import { UserModel } from '../models/user.model.js';
 
 const ALLOWED_ROLES = new Set(['admin', 'user']);
 const POSITIVE_INT_REGEX = /^[1-9]\d*$/;
+const MAX_LENGTHS = {
+  name: 100,
+  email: 150,
+  password: 255,
+};
 
 function parseUserId(rawId) {
   if (typeof rawId !== 'string' || !POSITIVE_INT_REGEX.test(rawId)) {
@@ -21,8 +26,16 @@ function validateUserPayload(body, { requirePassword }) {
     return { error: 'Name is required' };
   }
 
+  if (name.length > MAX_LENGTHS.name) {
+    return { error: `Name must be at most ${MAX_LENGTHS.name} characters` };
+  }
+
   if (!email || !email.includes('@')) {
     return { error: 'Valid email is required' };
+  }
+
+  if (email.length > MAX_LENGTHS.email) {
+    return { error: `Email must be at most ${MAX_LENGTHS.email} characters` };
   }
 
   if (requirePassword && !password) {
@@ -35,6 +48,10 @@ function validateUserPayload(body, { requirePassword }) {
 
   if (!requirePassword && typeof body?.password === 'string' && body.password.length > 0 && !password) {
     return { error: 'Password cannot be whitespace only' };
+  }
+
+  if (password.length > MAX_LENGTHS.password) {
+    return { error: `Password must be at most ${MAX_LENGTHS.password} characters` };
   }
 
   if (role !== undefined && !ALLOWED_ROLES.has(role)) {

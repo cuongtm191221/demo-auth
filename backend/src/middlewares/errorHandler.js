@@ -20,6 +20,13 @@ export function errorHandler(err, _req, res, _next) {
     });
   }
 
+  if (err?.code === 'ER_DATA_TOO_LONG') {
+    return res.status(400).json({
+      success: false,
+      message: 'Input value exceeds maximum allowed length',
+    });
+  }
+
   if (process.env.NODE_ENV !== 'test') {
     console.error(err);
   }
