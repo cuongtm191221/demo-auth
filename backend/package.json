@@ -1,0 +1,21 @@
+{
+  "name": "demo-auth-backend",
+  "version": "1.0.0",
+  "description": "Express MVC backend with MySQL2 and User CRUD",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "dev": "node --watch src/server.js",
+    "start": "node src/server.js",
+    "db:init": "node src/database/init.js",
+    "db:seed": "node src/database/seed.js",
+    "db:setup": "node src/database/init.js && node src/database/seed.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "mysql2": "^3.12.0"
+  }
+}
