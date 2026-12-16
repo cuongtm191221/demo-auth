@@ -10,13 +10,15 @@ export default function Button({
   type = 'button',
   className = '',
   children,
+  ...props
 }) {
   const variantClass = VARIANT_CLASSES[variant] ?? VARIANT_CLASSES.primary;
 
   return (
     <button
       type={type}
-      className={`inline-flex cursor-pointer items-center justify-center rounded-lg px-4 py-2 text-sm font-medium transition-colors focus:ring-2 focus:outline-none ${variantClass} ${className}`.trim()}
+      className={`inline-flex cursor-pointer items-center justify-center rounded-lg px-4 py-2 text-sm font-medium transition-colors focus:ring-2 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 ${variantClass} ${className}`.trim()}
+      {...props}
     >
       {children}
     </button>
