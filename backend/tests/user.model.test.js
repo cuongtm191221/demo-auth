@@ -42,6 +42,28 @@ test('UserModel.findById queries by id without password and returns row or null'
   assert.deepEqual(calls[0].params, [1]);
 });
 
+test('UserModel.findByEmail queries by email without password and returns row or null', async () => {
+  const calls = [];
+  const fakePool = {
+    async query(sql, params) {
+      calls.push({ sql, params });
+      if (params[0] === 'alice@example.com') {
+        return [[{ id: 1, name: 'Alice', email: 'alice@example.com', role: 'user' }]];
+      }
+      return [[]];
+    },
+  };
+
+  const model = createUserModel(fakePool);
+  const found = await model.findByEmail('alice@example.com');
+  const missing = await model.findByEmail('nobody@example.com');
+
+  assert.equal(found.email, 'alice@example.com');
+  assert.equal(missing, null);
+  assert.doesNotMatch(calls[0].sql, /\bpassword\b/i);
+  assert.deepEqual(calls[0].params, ['alice@example.com']);
+});
+
 test('UserModel.create inserts user with default role and returns created public user', async () => {
   const calls = [];
   const fakePool = {

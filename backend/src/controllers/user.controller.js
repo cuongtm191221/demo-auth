@@ -1,4 +1,6 @@
 import { UserModel } from '../models/user.model.js';
+import { hashPassword } from '../utils/password.js';
+import { validateRegisterPayload } from '../utils/userValidation.js';
 
 const ALLOWED_ROLES = new Set(['admin', 'user']);
 const POSITIVE_INT_REGEX = /^[1-9]\d*$/;
@@ -97,6 +99,46 @@ export function createUserController(userModel = UserModel) {
       }
     },
 
+    async registerUser(req, res, next) {
+      try {
+        const { data, error, errors } = validateRegisterPayload(req.body);
+        if (error) {
+          return res.status(400).json({
+            success: false,
+            message: error,
+            errors,
+          });
+        }
+
+        if (typeof userModel.findByEmail === 'function') {
+          const existingUser = await userModel.findByEmail(data.email);
+          if (existingUser) {
+            return res.status(409).json({
+              success: false,
+              message: 'Email đã được sử dụng',
+              errors: { email: 'Email đã được sử dụng' },
+            });
+          }
+        }
+
+        const hashedPassword = await hashPassword(data.password);
+        const createdUser = await userModel.create({
+          name: data.name,
+          email: data.email,
+          password: hashedPassword,
+          role: 'user',
+        });
+
+        return res.status(201).json({
+          success: true,
+          message: 'Đăng ký tài khoản thành công',
+          data: createdUser,
+        });
+      } catch (err) {
+        return next(err);
+      }
+    },
+
     async createUser(req, res, next) {
       try {
         const { data, error } = validateUserPayload(req.body, { requirePassword: true });
@@ -104,7 +146,11 @@ export function createUserController(userModel = UserModel) {
           return res.status(400).json({ success: false, message: error });
         }
 
-        const createdUser = await userModel.create(data);
+        const hashedPassword = await hashPassword(data.password);
+        const createdUser = await userModel.create({
+          ...data,
+          password: hashedPassword,
+        });
         return res.status(201).json({ success: true, data: createdUser });
       } catch (err) {
         return next(err);
@@ -123,7 +169,11 @@ export function createUserController(userModel = UserModel) {
           return res.status(400).json({ success: false, message: error });
         }
 
-        const updatedUser = await userModel.update(id, data);
+        const payload = data.password
+          ? { ...data, password: await hashPassword(data.password) }
+          : data;
+
+        const updatedUser = await userModel.update(id, payload);
         if (!updatedUser) {
           return res.status(404).json({ success: false, message: 'User not found' });
         }

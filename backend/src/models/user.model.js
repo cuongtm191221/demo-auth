@@ -19,6 +19,14 @@ export function createUserModel(dbPool = pool) {
       return rows[0] ?? null;
     },
 
+    async findByEmail(email) {
+      const [rows] = await dbPool.query(
+        `SELECT ${PUBLIC_COLUMNS} FROM users WHERE email = ?`,
+        [email]
+      );
+      return rows[0] ?? null;
+    },
+
     async create({ name, email, password, role = 'user' }) {
       const [result] = await dbPool.query(
         'INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, ?)',

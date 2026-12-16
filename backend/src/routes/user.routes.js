@@ -7,6 +7,7 @@ export function createUserRouter(userModel = UserModel) {
   const controller = createUserController(userModel);
 
   router.get('/', controller.getAllUsers);
+  router.post('/register', controller.registerUser);
   router.get('/:id', controller.getUserById);
   router.post('/', controller.createUser);
   router.put('/:id', controller.updateUser);
